@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tamil Nadu Tourism Explorer - Full Destination Guide</title>
+  <style>
+    :root {
+      --primary: #0d9488;
+      --primary-dark: #0f766e;
+      --bg: #f0fdf4;
+      --card-bg: #ffffff;
+      --text: #1e293b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    header h1 {
+      color: var(--primary-dark);
+      font-size: 2.2rem;
+      margin-bottom: 10px;
+    }
+
+    header p {
+      color: #475569;
+      font-size: 1rem;
+    }
+
+    .search-container {
+      margin: 20px auto 10px auto;
+      max-width: 500px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .search-container input {
+      width: 100%;
+      padding: 12px 18px;
+      border: 2px solid var(--primary);
+      border-radius: 25px;
+      outline: none;
+      font-size: 1rem;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+
+    .category-filter {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 25px;
+    }
+
+    .chip {
+      background: #e2e8f0;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .chip.active, .chip:hover {
+      background: var(--primary);
+      color: white;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      max-width: 1200px;
+      margin: 0 auto 30px auto;
+    }
+
+    @media (max-width: 850px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Map Box & Interactive Pins */
+    .map-box {
+      background: var(--card-bg);
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+      position: relative;
+      text-align: center;
+    }
+
+    .map-wrapper {
+      position: relative;
+      display: inline-block;
+      width: 100%;
+      max-width: 500px;
+      min-height: 520px;
+      background: #e0f2fe;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px dashed var(--primary);
+    }
+
+    .map-bg-title {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: #94a3b8;
+      font-weight: bold;
+      font-size: 1.5rem;
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .pin {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      background-color: #ef4444;
+      border: 2px solid #ffffff;
+      border-radius: 50%;
+      cursor: pointer;
+      transform: translate(-50%, -50%);
+      transition: transform 0.2s, background-color 0.2s;
+      z-index: 2;
+    }
+
+    .pin:hover, .pin.active-pin {
+      transform: translate(-50%, -50%) scale(1.5);
+      background-color: #f59e0b;
+    }
+
+    .pin::after {
+      content: attr(data-title);
+      position: absolute;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      padding: 3px 7px;
+      font-size: 10px;
+      border-radius: 4px;
+      white-space: nowrap;
+      display: none;
+      z-index: 10;
+    }
+
+    .pin:hover::after { display: block; }
+
+    /* Map Pin Coordinates */
+    .pin[data-id="chennai"] { top: 20%; left: 82%; }
+    .pin[data-id="mahabalipuram"] { top: 26%; left: 80%; }
+    .pin[data-id="kanchipuram"] { top: 24%; left: 72%; }
+    .pin[data-id="yelagiri"] { top: 22%; left: 55%; }
+    .pin[data-id="ooty"] { top: 42%; left: 22%; }
+    .pin[data-id="coimbatore"] { top: 48%; left: 26%; }
+    .pin[data-id="valparai"] { top: 56%; left: 28%; }
+    .pin[data-id="yercaud"] { top: 38%; left: 50%; }
+    .pin[data-id="trichy"] { top: 50%; left: 58%; }
+    .pin[data-id="thanjavur"] { top: 54%; left: 66%; }
+    .pin[data-id="chidambaram"] { top: 44%; left: 76%; }
+    .pin[data-id="velankanni"] { top: 56%; left: 78%; }
+    .pin[data-id="kodaikanal"] { top: 62%; left: 38%; }
+    .pin[data-id="madurai"] { top: 68%; left: 48%; }
+    .pin[data-id="rameswaram"] { top: 76%; left: 82%; }
+    .pin[data-id="dhanushkodi"] { top: 79%; left: 86%; }
+    .pin[data-id="courtallam"] { top: 82%; left: 32%; }
+    .pin[data-id="tirunelveli"] { top: 84%; left: 42%; }
+    .pin[data-id="kanyakumari"] { top: 92%; left: 38%; }
+
+    /* Info Card Panel */
+    .info-card {
+      background: var(--card-bg);
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    .info-card h2 {
+      color: var(--primary);
+      margin-bottom: 12px;
+      border-bottom: 2px solid var(--bg);
+      padding-bottom: 10px;
+    }
+
+    .tag-badge {
+      display: inline-block;
+      background: #ccfbf1;
+      color: var(--primary-dark);
+      font-size: 0.8rem;
+      font-weight: bold;
+      padding: 4px 10px;
+      border-radius: 12px;
+      margin-bottom: 15px;
+    }
+
+    .info-item {
+      margin-bottom: 12px;
+      font-size: 1rem;
+      line-height: 1.5;
+    }
+
+    .info-item strong {
+      color: var(--primary-dark);
+    }
+
+    /* Registration Form */
+    .form-container {
+      max-width: 650px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+    }
+
+    .form-container h2 {
+      color: var(--primary-dark);
+      margin-bottom: 15px;
+      text-align: center;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      outline: none;
+    }
+
+    .form-group input:focus, .form-group select:focus {
+      border-color: var(--primary);
+    }
+
+    button.btn-submit {
+      width: 100%;
+      padding: 12px;
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    button.btn-submit:hover {
+      background-color: var(--primary-dark);
+    }
+
+    .error {
+      color: #dc2626;
+      font-size: 0.85rem;
+      margin-top: 4px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🗺️ Tamil Nadu Tourism Explorer</h1>
+    <p>Discover 18+ Iconic Destinations Across Tamil Nadu</p>
+    
+    <div class="search-container">
+      <input type="text" id="searchInput" placeholder="Search places (e.g. Ooty, Rameshwaram, Temple, Beach)..." oninput="handleSearch(event)">
+    </div>
+
+    <div class="category-filter">
+      <button class="chip active" onclick="filterCategory('all', this)">All Places</button>
+      <button class="chip" onclick="filterCategory('hill', this)">🏔️ Hill Stations</button>
+      <button class="chip" onclick="filterCategory('temple', this)">🏛️ Heritage & Temples</button>
+      <button class="chip" onclick="filterCategory('beach', this)">🏖️ Coastal & Beaches</button>
+      <button class="chip" onclick="filterCategory('nature', this)">🌿 Nature & Waterfalls</button>
+    </div>
+  </header>
+
+  <main class="main-grid">
+    <!-- Map Section -->
+    <div class="map-box">
+      <h3>Tamil Nadu Interactive Map</h3>
+      <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 10px;">Hover or click on any red hotspot pin</p>
+      
+      <div class="map-wrapper" id="mapWrapper">
+        <div class="map-bg-title">TAMIL NADU MAP</div>
+
+        <!-- 19 Pins dynamically created/styled -->
+        <div class="pin" data-id="chennai" data-title="Chennai" onclick="selectPlace('chennai')" onmouseover="previewPlace('chennai')"></div>
+        <div class="pin" data-id="mahabalipuram" data-title="Mahabalipuram" onclick="selectPlace('mahabalipuram')" onmouseover="previewPlace('mahabalipuram')"></div>
+        <div class="pin" data-id="kanchipuram" data-title="Kanchipuram" onclick="selectPlace('kanchipuram')" onmouseover="previewPlace('kanchipuram')"></div>
+        <div class="pin" data-id="yelagiri" data-title="Yelagiri" onclick="selectPlace('yelagiri')" onmouseover="previewPlace('yelagiri')"></div>
+        <div class="pin" data-id="ooty" data-title="Ooty" onclick="selectPlace('ooty')" onmouseover="previewPlace('ooty')"></div>
+        <div class="pin" data-id="coimbatore" data-title="Coimbatore" onclick="selectPlace('coimbatore')" onmouseover="previewPlace('coimbatore')"></div>
+        <div class="pin" data-id="valparai" data-title="Valparai" onclick="selectPlace('valparai')" onmouseover="previewPlace('valparai')"></div>
+        <div class="pin" data-id="yercaud" data-title="Yercaud" onclick="selectPlace('yercaud')" onmouseover="previewPlace('yercaud')"></div>
+        <div class="pin" data-id="trichy" data-title="Trichy" onclick="selectPlace('trichy')" onmouseover="previewPlace('trichy')"></div>
+        <div class="pin" data-id="thanjavur" data-title="Thanjavur" onclick="selectPlace('thanjavur')" onmouseover="previewPlace('thanjavur')"></div>
+        <div class="pin" data-id="chidambaram" data-title="Chidambaram" onclick="selectPlace('chidambaram')" onmouseover="previewPlace('chidambaram')"></div>
+        <div class="pin" data-id="velankanni" data-title="Velankanni" onclick="selectPlace('velankanni')" onmouseover="previewPlace('velankanni')"></div>
+        <div class="pin" data-id="kodaikanal" data-title="Kodaikanal" onclick="selectPlace('kodaikanal')" onmouseover="previewPlace('kodaikanal')"></div>
+        <div class="pin" data-id="madurai" data-title="Madurai" onclick="selectPlace('madurai')" onmouseover="previewPlace('madurai')"></div>
+        <div class="pin" data-id="rameswaram" data-title="Rameswaram" onclick="selectPlace('rameswaram')" onmouseover="previewPlace('rameswaram')"></div>
+        <div class="pin" data-id="dhanushkodi" data-title="Dhanushkodi" onclick="selectPlace('dhanushkodi')" onmouseover="previewPlace('dhanushkodi')"></div>
+        <div class="pin" data-id="courtallam" data-title="Courtallam" onclick="selectPlace('courtallam')" onmouseover="previewPlace('courtallam')"></div>
+        <div class="pin" data-id="tirunelveli" data-title="Tirunelveli" onclick="selectPlace('tirunelveli')" onmouseover="previewPlace('tirunelveli')"></div>
+        <div class="pin" data-id="kanyakumari" data-title="Kanyakumari" onclick="selectPlace('kanyakumari')" onmouseover="previewPlace('kanyakumari')"></div>
+      </div>
+    </div>
+
+    <!-- Details Panel Card -->
+    <div class="info-card" id="detailsCard">
+      <h2 id="placeTitle">📍 Select a Destination</h2>
+      <span class="tag-badge" id="categoryBadge">Tamil Nadu Tourism</span>
+      <div class="info-item">🏛️ <strong>Famous Attractions:</strong> <span id="famousPlaces">Click on any hotspot on the map or search above.</span></div>
+      <div class="info-item">🍲 <strong>Special Food / Delicacies:</strong> <span id="specialFood">-</span></div>
+      <div class="info-item">🎉 <strong>Major Festivals / Best Time:</strong> <span id="festivals">-</span></div>
+      <div class="info-item">⭐ <strong>Tourist Rating:</strong> <span id="rating">-</span></div>
+    </div>
+  </main>
+
+  <!-- Tourist Registration Form -->
+  <section class="form-container">
+    <h2>📝 Book / Register Your Trip</h2>
+    <form id="touristForm" onsubmit="return validateForm(event)">
+      <div class="form-group">
+        <label for="fullName">Full Name</label>
+        <input type="text" id="fullName" placeholder="Enter your full name">
+        <div class="error" id="nameError">Name is required (Min 3 characters).</div>
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" placeholder="example@mail.com">
+        <div class="error" id="emailError">Please enter a valid email address.</div>
+      </div>
+
+      <div class="form-group">
+        <label for="destination">Select Destination</label>
+        <select id="destination">
+          <option value="">-- Choose Destination --</option>
+          <!-- Options dynamically loaded from JavaScript -->
+        </select>
+        <div class="error" id="destError">Please select a destination.</div>
+      </div>
+
+      <button type="submit" class="btn-submit">Register Tour</button>
+    </form>
+  </section>
+
+  <script>
+    // Comprehensive JSON Dataset of All Major Tourist Places in Tamil Nadu
+    const touristData = {
+      "chennai": {
+        "location": "Chennai (Gateway to South India)",
+        "category": "beach",
+        "categoryText": "🏖️ Coastal & Metro",
+        "famousPlaces": "Marina Beach, Kapaleeshwarar Temple, Fort St. George, Santhome Cathedral",
+        "specialFood": "Filter Coffee, Pattanam Pakoda, Madras Fish Curry",
+        "festivals": "Margazhi Music Season, Chennai Coastal Carnival (Dec - Jan)",
+        "rating": "4.6 / 5.0 ⭐"
+      },
+      "mahabalipuram": {
+        "location": "Mahabalipuram (Mamallapuram)",
+        "category": "temple",
+        "categoryText": "🏛️ UNESCO World Heritage",
+        "famousPlaces": "Shore Temple, Arjuna's Penance, Pancha Rathas, Krishna's Butterball",
+        "specialFood": "Seafood Thali, Grilled Prawns",
+        "festivals": "Mamallapuram Dance Festival (Jan - Feb)",
+        "rating": "4.8 / 5.0 ⭐"
+      },
+      "kanchipuram": {
+        "location": "Kanchipuram (City of Silk & Temples)",
+        "category": "temple",
+        "categoryText": "🏛️ Heritage & Silk",
+        "famousPlaces": "Kamakshi Amman Temple, Ekambareswarar Temple, Varadharaja Perumal Temple",
+        "specialFood": "Kanchipuram Idli, Elaneer Payasam",
+        "festivals": "Garuda Seva, Brahmotsavam (May)",
+        "rating": "4.7 / 5.0 ⭐"
+      },
+      "yelagiri": {
+        "location": "Yelagiri Hills",
+        "category": "hill",
+        "categoryText": "🏔️ Peaceful Hill Station",
+        "famousPlaces": "Punganoor Lake, Swamimalai Hills, Jalagamparai Waterfalls",
+        "specialFood": "Jackfruit, Mountain Honey",
+        "festivals": "Yelagiri Summer Festival (May)",
+        "rating": "4.4 / 5.0 ⭐"
+      },
+      "ooty": {
+        "location": "Ooty (Queen of Hill Stations)",
+        "category": "hill",
+        "categoryText": "🏔️ Premier Hill Station",
+        "famousPlaces": "Government Botanical Garden, Ooty Lake, Doddabetta Peak, Nilgiri Toy Train",
+        "specialFood": "Homemade Chocolates, Ooty Varkey, Fresh Eucalyptus Tea",
+        "festivals": "Summer Flower Show (May)",
+        "rating": "4.9 / 5.0 ⭐"
+      },
+      "coimbatore": {
+        "location": "Coimbatore (Manchester of South India)",
+        "category": "nature",
+        "categoryText": "🌿 Gateway to Nilgiris & Spiritual",
+        "famousPlaces": "Adiyogi Shiva Statue, Marudhamalai Temple, Siruvani Waterfalls",
+        "specialFood": "Kovai Biryani, Arisi Paruppu Sadham",
+        "festivals": "Maha Shivaratri at Isha (Feb/Mar)",
+        "rating": "4.7 / 5.0 ⭐"
+      },
+      "valparai": {
+        "location": "Valparai (Pollachi / Anamalai)",
+        "category": "hill",
+        "categoryText": "🏔️ Tea Gardens & Wildlife",
+        "famousPlaces": "Sholayar Dam, Aliyar Dam, Loam's View Point, Monkey Falls",
+        "specialFood": "Estate Fresh Tea, Herbal Soups",
+        "festivals": "Valparai Tourism & Tea Festival (May)",
+        "rating": "4.8 / 5.0 ⭐"
+      },
+      "yercaud": {
+        "location": "Yercaud (Jewel of the South)",
+        "category": "hill",
+        "categoryText": "🏔️ Shevaroy Hill Resort",
+        "famousPlaces": "Yercaud Lake, Pagoda Point, Shevaroy Temple, Lady's Seat",
+        "specialFood": "Spiced Millets, Fresh Pepper & Spices",
+        "festivals": "Yercaud Summer Festival (May)",
+        "rating": "4.5 / 5.0 ⭐"
+      },
+      "trichy": {
+        "location": "Tiruchirappalli (Trichy)",
+        "category": "temple",
+        "categoryText": "🏛️ Historic & Spiritual Hub",
+        "famousPlaces": "Rockfort Ganapathi Temple, Srirangam Ranganathaswamy Temple, Kallanai Dam",
+        "specialFood": "Trichy Halwa, Rose Milk",
+        "festivals": "Vaikunta Ekadasi at Srirangam (Dec)",
+        "rating": "4.8 / 5.0 ⭐"
+      },
+      "thanjavur": {
+        "location": "Thanjavur (Rice Bowl of Tamil Nadu)",
+        "category": "temple",
+        "categoryText": "🏛️ UNESCO Chola Heritage",
+        "famousPlaces": "Brihadisvara Temple (Big Temple), Tanjore Royal Palace, Art Gallery",
+        "specialFood": "Thanjavur Meals Thali, Ashoka Halwa",
+        "festivals": "Sathaya Vizha - Raja Raja Chola Birthday (Oct/Nov)",
+        "rating": "4.9 / 5.0 ⭐"
+      },
+      "chidambaram": {
+        "location": "Chidambaram & Pichavaram",
+        "category": "temple",
+        "categoryText": "🏛️ Temple & Mangrove Forests",
+        "famousPlaces": "Nataraja Temple, Pichavaram Mangrove Forest Boating",
+        "specialFood": "Chidambaram Gosthu, Seafood",
+        "festivals": "Natyanjali Dance Festival (Feb/Mar)",
+        "rating": "4.7 / 5.0 ⭐"
+      },
+      "velankanni": {
+        "location": "Velankanni",
+        "category": "beach",
+        "categoryText": "🏖️ Sacred Coastal Pilgrimage",
+        "famousPlaces": "Basilica of Our Lady of Good Health, Velankanni Beach",
+        "specialFood": "Coastal Fish Fry, Tapioca Chips",
+        "festivals": "Annual Feast of Our Lady (Aug 29 - Sep 8)",
+        "rating": "4.7 / 5.0 ⭐"
+      },
+      "kodaikanal": {
+        "location": "Kodaikanal (Princess of Hill Stations)",
+        "category": "hill",
+        "categoryText": "🏔️ Lush Hill Station",
+        "famousPlaces": "Kodai Lake, Coaker's Walk, Pillar Rocks, Bryant Park",
+        "specialFood": "Artisanal Cheese, Homemade Chocolates, Fresh Plums",
+        "festivals": "Kodai Summer Carnival & Flower Show (May)",
+        "rating": "4.9 / 5.0 ⭐"
+      },
+      "madurai": {
+        "location": "Madurai (Cultural Capital)",
+        "category": "temple",
+        "categoryText": "🏛️ Ancient Heritage City",
+        "famousPlaces": "Meenakshi Amman Temple, Thirumalai Nayakkar Mahal, Gandhi Museum",
+        "specialFood": "Jigarthanda, Kari Dosa, Bun Parotta, Ayirai Meen Kuzhambu",
+        "festivals": "Chithirai Thiruvizha (Apr - May)",
+        "rating": "5.0 / 5.0 ⭐"
+      },
+      "rameswaram": {
+        "location": "Rameswaram Island",
+        "category": "temple",
+        "categoryText": "🏛️ Pilgrimage & Coastal Engineering",
+        "famousPlaces": "Ramanathaswamy Temple, Pamban Sea Bridge, Dr. APJ Abdul Kalam Memorial",
+        "specialFood": "Rameswaram Crab Curry, Sea Fish",
+        "festivals": "Maha Shivaratri, Thirukalyanam",
+        "rating": "4.9 / 5.0 ⭐"
+      },
+      "dhanushkodi": {
+        "location": "Dhanushkodi (Ghost Town & Tip)",
+        "category": "beach",
+        "categoryText": "🏖️ Scenic Scenic Ocean Tip",
+        "famousPlaces": "Old Ruined Church & Railway Station, Arichal Munai (Land's End point)",
+        "specialFood": "Freshly Fried Beach Fish",
+        "festivals": "Best to visit Oct to March",
+        "rating": "4.8 / 5.0 ⭐"
+      },
+      "courtallam": {
+        "location": "Courtallam (Kutralam)",
+        "category": "nature",
+        "categoryText": "🌿 Spa of South India",
+        "famousPlaces": "Main Falls, Five Falls, Old Falls, Shenbaga Devi Temple",
+        "specialFood": "Kutralam Border Rahmath Parotta, Herbal Tea",
+        "festivals": "Kutralam Season (June to September)",
+        "rating": "4.7 / 5.0 ⭐"
+      },
+      "tirunelveli": {
+        "location": "Tirunelveli",
+        "category": "temple",
+        "categoryText": "🏛️ Heritage & Culinary Hub",
+        "famousPlaces": "Nellaiyappar Temple, Manjolai Hills, Agasthiyar Falls",
+        "specialFood": "Iruttu Kadai Halwa, Sodhi Satham",
+        "festivals": "Aani Car Festival (June/July)",
+        "rating": "4.6 / 5.0 ⭐"
+      },
+      "kanyakumari": {
+        "location": "Kanyakumari (Southernmost Tip)",
+        "category": "beach",
+        "categoryText": "🏖️ Triveni Sangam & Sunset Point",
+        "famousPlaces": "Vivekananda Rock Memorial, Thiruvalluvar Statue, Sunset Point",
+        "specialFood": "Nagercoil Fish Curry, Banana Chips, Nungu Sharbat",
+        "festivals": "Cape Comorin Festival, Chitra Pournami",
+        "rating": "4.9 / 5.0 ⭐"
+      }
+    };
+
+    // Populate Select Options in Form Automatically
+    function populateFormDropdown() {
+      const select = document.getElementById('destination');
+      Object.keys(touristData).forEach(key => {
+        const option = document.createElement('option');
+        option.value = touristData[key].location;
+        option.textContent = touristData[key].location;
+        select.appendChild(option);
+      });
+    }
+
+    // Update Details Card
+    function updateDOM(data, key) {
+      document.getElementById('placeTitle').innerText = "📍 " + data.location;
+      document.getElementById('categoryBadge').innerText = data.categoryText || "Tamil Nadu Tourism";
+      document.getElementById('famousPlaces').innerText = data.famousPlaces;
+      document.getElementById('specialFood').innerText = data.specialFood;
+      document.getElementById('festivals').innerText = data.festivals;
+      document.getElementById('rating').innerText = data.rating;
+
+      // Highlight pin on map
+      document.querySelectorAll('.pin').forEach(pin => pin.classList.remove('active-pin'));
+      const activePin = document.querySelector(`.pin[data-id="${key}"]`);
+      if (activePin) activePin.classList.add('active-pin');
+    }
+
+    function selectPlace(key) {
+      if (touristData[key]) updateDOM(touristData[key], key);
+    }
+
+    function previewPlace(key) {
+      if (touristData[key]) updateDOM(touristData[key], key);
+    }
+
+    // Handle Search Filter
+    function handleSearch(event) {
+      const query = event.target.value.toLowerCase().trim();
+      const keys = Object.keys(touristData);
+      
+      const foundKey = keys.find(k => 
+        k.includes(query) || 
+        touristData[k].location.toLowerCase().includes(query) ||
+        touristData[k].famousPlaces.toLowerCase().includes(query) ||
+        touristData[k].categoryText.toLowerCase().includes(query)
+      );
+
+      if (foundKey) {
+        updateDOM(touristData[foundKey], foundKey);
+      }
+    }
+
+    // Handle Category Chips Filter
+    function filterCategory(cat, element) {
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      element.classList.add('active');
+
+      document.querySelectorAll('.pin').forEach(pin => {
+        const id = pin.getAttribute('data-id');
+        if (cat === 'all' || (touristData[id] && touristData[id].category === cat)) {
+          pin.style.display = 'block';
+        } else {
+          pin.style.display = 'none';
+        }
+      });
+    }
+
+    // Form Validation
+    function validateForm(e) {
+      e.preventDefault();
+      let isValid = true;
+
+      const name = document.getElementById('fullName').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const dest = document.getElementById('destination').value;
+
+      if (name.length < 3) {
+        document.getElementById('nameError').style.display = 'block';
+        isValid = false;
+      } else {
+        document.getElementById('nameError').style.display = 'none';
+      }
+
+      const emailPattern = /^[^ ]+@[^ ]+\.[a-z]{2,3}$/;
+      if (!email.match(emailPattern)) {
+        document.getElementById('emailError').style.display = 'block';
+        isValid = false;
+      } else {
+        document.getElementById('emailError').style.display = 'none';
+      }
+
+      if (dest === "") {
+        document.getElementById('destError').style.display = 'block';
+        isValid = false;
+      } else {
+        document.getElementById('destError').style.display = 'none';
+      }
+
+      if (isValid) {
+        alert(`🎉 Registration Successful!\n\nThank you ${name}. Your tour interest for ${dest} has been registered.`);
+        document.getElementById('touristForm').reset();
+      }
+
+      return isValid;
+    }
+
+    // Initialize on page load
+    window.onload = function() {
+      populateFormDropdown();
+      selectPlace('chennai'); // Default selection
+    };
+  </script>
+</body>
+</html>
